@@ -1,0 +1,18 @@
+# AutoHotkey 编译产物
+*.exe
+/dist/
+
+# 临时文件、日志和备份
+/tmp/
+*.tmp
+*.log
+*.bak
+*~
+
+# 编辑器交换文件
+*.swp
+*.swo
+
+# Windows 资源管理器生成的文件
+Thumbs.db
+desktop.ini
