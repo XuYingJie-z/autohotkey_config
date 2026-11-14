@@ -70,10 +70,10 @@ StopImeMonitor(*) {
         state.LastState := -1
         if state.WroteAnyReport {
             try {
-                SetEscLight(false)
+                SetImeIndicator(false)
                 state.WroteAnyReport := false
             } catch Error as err {
-                failure .= "关闭 ESC 失败：" err.Message
+                failure .= "关闭输入法指示灯失败：" err.Message
             }
         }
         UpdateImeTray(failure ? "已停用；" Trim(failure) : "已停用", failure != "")
@@ -109,11 +109,11 @@ ApplyImeState() {
             return
         }
         if mode != state.LastState {
-            SetEscLight(mode = 1)
+            SetImeIndicator(mode = 1)
             state.WroteAnyReport := true
             state.LastState := mode
         }
-        UpdateImeTray(mode = 1 ? "英文 · ESC 橙色" : "中文 · ESC 关闭")
+        UpdateImeTray(mode = 1 ? "英文 · 输入法指示灯开启" : "中文 · 输入法指示灯关闭")
     } catch Error as err {
         UpdateImeTray("错误：" err.Message, true)
     } finally {

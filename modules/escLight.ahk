@@ -28,6 +28,13 @@
     }
 }
 
+; 与 Crush80 模块使用相同的调用接口。
+SetImeIndicator(isEnglish) => SetEscLight(isEnglish)
+SetCapsIndicator(isOn) {
+}
+ShutdownKeyboardIndicators() {
+}
+
 FindEscDevicePath() {
     hidGuid := Buffer(16)
     DllCall("hid\HidD_GetHidGuid", "Ptr", hidGuid)

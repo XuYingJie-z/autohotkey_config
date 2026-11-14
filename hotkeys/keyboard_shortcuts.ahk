@@ -21,8 +21,11 @@ KeyboardCapsUsed := false
     ; 组合设置 Used；PriorKey 也排除按住 Caps 时输入其他未映射字符的情况。
     wasTap := KeyboardCapsDown && !KeyboardCapsUsed && A_PriorKey = "CapsLock"
     KeyboardCapsDown := false
-    if wasTap
+    if wasTap {
         SetCapsLockState(!GetKeyState("CapsLock", "T"))
+        ; 延迟一次读取系统状态，避免与按键松开和状态切换的时序竞争。
+        SetTimer(ApplyCapsIndicator, -30)
+    }
 }
 
 ; 只看物理按住状态，大写锁定开启本身不会把字母变成导航键。
