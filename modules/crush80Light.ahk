@@ -15,7 +15,59 @@ Crush80State := {
     Changed: false,
     Original: 0,
     ImeColor: -1,
-    CapsColor: -1
+    CapsColor: -1,
+    Suspended: false,
+    ResumeAttempts: 0
+}
+
+; PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC；实际重连放到定时器中。
+OnMessage(0x218, Crush80PowerBroadcast)
+
+Crush80PowerBroadcast(wParam, lParam, msg, hwnd) {
+    global Crush80State
+    if wParam = 0x4 {
+        Crush80State.Suspended := true
+        SetTimer(Crush80ResumeAttempt, 0)
+    } else if wParam = 0x12 {
+        Crush80State.Suspended := true
+        Crush80State.ResumeAttempts := 0
+        SetTimer(Crush80ResumeAttempt, -1500)
+    }
+}
+
+Crush80ResumeAttempt(*) {
+    global Crush80State, ImeMonitorState
+    state := Crush80State
+    previousCritical := A_IsCritical
+    Critical("On")
+    try {
+        if state.Handle != -1 {
+            DllCall("kernel32\CloseHandle", "Ptr", state.Handle)
+            state.Handle := -1
+        }
+        state.Ready := false
+        state.Faulted := false
+        state.ImeColor := -1
+        state.CapsColor := -1
+        state.ResumeAttempts += 1
+        try {
+            Crush80EnsureReady()
+            state.Suspended := false
+            if ImeMonitorState.Enabled {
+                ImeMonitorState.LastState := -1
+                SetTimer(ApplyImeState, -200)
+            }
+        } catch Error as err {
+            if state.ResumeAttempts < 10 {
+                SetTimer(Crush80ResumeAttempt, -2000)
+            } else {
+                state.Suspended := false
+                UpdateImeTray("睡眠恢复后重连失败，请重启脚本：" err.Message, true)
+            }
+        }
+    } finally {
+        Critical(previousCritical)
+    }
 }
 
 SetImeIndicator(isEnglish) {
@@ -35,6 +87,8 @@ Crush80SetIndicator(led, color, brightness) {
     previousCritical := A_IsCritical
     Critical("On")
     try {
+        if Crush80State.Suspended
+            return
         scaled := Crush80ScaleColor(color, brightness)
         Crush80EnsureReady()
         if (led = 13 && Crush80State.ImeColor = scaled)
@@ -84,12 +138,17 @@ Crush80EnsureReady() {
     if handle = -1
         throw OSError(A_LastError, "打开 Crush80 HID 接口")
     state.Handle := handle
+    changedThisAttempt := false
     try {
         Crush80CheckHidCaps(handle)
         Crush80CheckProtocol()
-        state.Original := Crush80CaptureState()
+        current := Crush80CaptureState()
+        ; 唤醒重连时保留第一次接管前的快照，供最终退出时恢复。
+        if !IsObject(state.Original)
+            state.Original := current
 
         ; 切换效果期间保持全局亮度为 0，避免全键闪烁。
+        changedThisAttempt := true
         state.Changed := true
         Crush80SetOem(1, 0)
         Crush80SetMode(0)
@@ -104,7 +163,7 @@ Crush80EnsureReady() {
         state.Ready := true
     } catch Error as err {
         message := err.Message
-        if state.Changed {
+        if changedThisAttempt {
             if state.Faulted {
                 message .= "`nHID 已失去同步，无法安全地自动恢复灯光。"
             } else {
@@ -125,6 +184,7 @@ Crush80EnsureReady() {
 ShutdownKeyboardIndicators() {
     global Crush80State
     state := Crush80State
+    SetTimer(Crush80ResumeAttempt, 0)
     previousCritical := A_IsCritical
     Critical("On")
     failure := 0
