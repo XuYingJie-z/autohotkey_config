@@ -1,4 +1,19 @@
 ﻿SetEscLight(isEnglish) {
+    handle := OpenEscDevice(FindEscDevicePath())
+    try WriteEscLight(handle, isEnglish)
+    finally DllCall("kernel32\CloseHandle", "Ptr", handle)
+}
+
+OpenEscDevice(path) {
+    handle := DllCall("kernel32\CreateFileW",
+        "Str", path, "UInt", 0xC0000000, "UInt", 3,
+        "Ptr", 0, "UInt", 3, "UInt", 0, "Ptr", 0, "Ptr")
+    if handle = -1
+        throw OSError(A_LastError, "CreateFileW")
+    return handle
+}
+
+WriteEscLight(handle, isEnglish) {
     static orange := [
         0x13, 0x88, 0x01, 0x00, 0x15, 0xFF, 0x80, 0x00, 0x01, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x31
@@ -12,20 +27,11 @@
     for index, value in (isEnglish ? orange : off)
         NumPut("UChar", value, report, index - 1)
 
-    handle := DllCall("kernel32\CreateFileW",
-        "Str", FindEscDevicePath(), "UInt", 0xC0000000, "UInt", 3,
-        "Ptr", 0, "UInt", 3, "UInt", 0, "Ptr", 0, "Ptr")
-    if handle = -1
-        throw OSError(A_LastError, "CreateFileW")
-    try {
-        if !DllCall("kernel32\WriteFile", "Ptr", handle, "Ptr", report,
-            "UInt", report.Size, "UInt*", &written := 0, "Ptr", 0, "Int")
-            throw OSError(A_LastError, "WriteFile")
-        if written != report.Size
-            throw Error("HID 短写：预期 20 字节，实际 " written " 字节。")
-    } finally {
-        DllCall("kernel32\CloseHandle", "Ptr", handle)
-    }
+    if !DllCall("kernel32\WriteFile", "Ptr", handle, "Ptr", report,
+        "UInt", report.Size, "UInt*", &written := 0, "Ptr", 0, "Int")
+        throw OSError(A_LastError, "WriteFile")
+    if written != report.Size
+        throw Error("HID 短写：预期 20 字节，实际 " written " 字节。")
 }
 
 ; 与 Crush80 模块使用相同的调用接口。

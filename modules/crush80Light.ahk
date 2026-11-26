@@ -20,7 +20,8 @@ Crush80State := {
     ResumeAttempts: 0
 }
 
-; PBT_APMSUSPEND / PBT_APMRESUMEAUTOMATIC；实际重连放到定时器中。
+; PBT_APMSUSPEND / PBT_APMRESUMESUSPEND / PBT_APMRESUMEAUTOMATIC。
+; 两种唤醒通知均触发延迟重连，间隔较近时合并为一次。
 OnMessage(0x218, Crush80PowerBroadcast)
 
 Crush80PowerBroadcast(wParam, lParam, msg, hwnd) {
@@ -28,7 +29,7 @@ Crush80PowerBroadcast(wParam, lParam, msg, hwnd) {
     if wParam = 0x4 {
         Crush80State.Suspended := true
         SetTimer(Crush80ResumeAttempt, 0)
-    } else if wParam = 0x12 {
+    } else if wParam = 0x7 || wParam = 0x12 {
         Crush80State.Suspended := true
         Crush80State.ResumeAttempts := 0
         SetTimer(Crush80ResumeAttempt, -1500)
