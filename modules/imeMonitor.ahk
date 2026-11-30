@@ -78,6 +78,7 @@ StopImeMonitor(*) {
         }
         UpdateImeTray(failure ? "已停用；" Trim(failure) : "已停用", failure != "")
     } finally {
+        ReleaseImeIndicator()
         Critical(previousCritical)
     }
 }

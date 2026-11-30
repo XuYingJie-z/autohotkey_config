@@ -1,7 +1,11 @@
-﻿SetEscLight(isEnglish) {
-    handle := OpenEscDevice(FindEscDevicePath())
-    try WriteEscLight(handle, isEnglish)
-    finally DllCall("kernel32\CloseHandle", "Ptr", handle)
+﻿EscLightHandle := -1
+
+SetEscLight(isEnglish) {
+    global EscLightHandle
+    if EscLightHandle = -1
+        EscLightHandle := OpenEscDevice(FindEscDevicePath())
+    ; ponytail: 写入失败后的重连由托盘的重启输入法监测触发。
+    WriteEscLight(EscLightHandle, isEnglish)
 }
 
 OpenEscDevice(path) {
@@ -38,8 +42,16 @@ WriteEscLight(handle, isEnglish) {
 SetImeIndicator(isEnglish) => SetEscLight(isEnglish)
 SetCapsIndicator(isOn) {
 }
-ShutdownKeyboardIndicators() {
+
+ReleaseImeIndicator() {
+    global EscLightHandle
+    if EscLightHandle = -1
+        return
+    DllCall("kernel32\CloseHandle", "Ptr", EscLightHandle)
+    EscLightHandle := -1
 }
+
+ShutdownKeyboardIndicators() => ReleaseImeIndicator()
 
 FindEscDevicePath() {
     hidGuid := Buffer(16)

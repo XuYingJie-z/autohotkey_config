@@ -77,6 +77,10 @@ SetImeIndicator(isEnglish) {
     Crush80SetIndicator(13, color, Crush80Config.ImeBrightness)
 }
 
+ReleaseImeIndicator() {
+    ; Caps Lock 指示灯仍使用共享句柄。
+}
+
 SetCapsIndicator(isOn) {
     global Crush80Config
     color := isOn ? Crush80Config.CapsOnColor : Crush80Config.CapsOffColor
