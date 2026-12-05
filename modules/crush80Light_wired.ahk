@@ -1,5 +1,6 @@
-; Crush80 有线单键 RGB 配置。颜色格式：0xRRGGBB，0x000000 表示关闭。
+; Crush80 单键 RGB 配置。颜色格式为 0xRRGGBB，0x000000 表示关闭。
 Crush80Config := {
+    HidPid: "5055",
     ImeEnglishColor: 0xFF8000,
     ImeChineseColor: 0x000000,
     ImeBrightness: 5,
@@ -379,6 +380,8 @@ Crush80WriteRange(start, colors) {
 }
 
 Crush80FindDevicePath() {
+    global Crush80Config
+    interfaceId := "VID_320F&PID_" Crush80Config.HidPid "&MI_01#"
     hidGuid := Buffer(16, 0)
     DllCall("hid\HidD_GetHidGuid", "Ptr", hidGuid)
     devices := DllCall("setupapi\SetupDiGetClassDevsW",
@@ -411,11 +414,11 @@ Crush80FindDevicePath() {
                 "UInt*", &requiredSize, "Ptr", 0, "Int")
                 throw OSError(A_LastError, "读取 HID 接口路径")
             path := StrGet(detail.Ptr + 4, "UTF-16")
-            if InStr(path, "VID_320F&PID_5055&MI_01#", false)
+            if InStr(path, interfaceId, false)
                 matches.Push(path)
         }
         if matches.Length != 1
-            throw Error("预期一个 Crush80 有线 HID 接口，实际找到 " matches.Length " 个。")
+            throw Error("预期一个 Crush80 HID 接口（" interfaceId "），实际找到 " matches.Length " 个。")
         return matches[1]
     } finally {
         DllCall("setupapi\SetupDiDestroyDeviceInfoList", "Ptr", devices)
