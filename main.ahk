@@ -6,7 +6,7 @@ IUIAutomationActivateScreenReader := 0
 
 #Include Lib\UIA.ahk
 ; 只启用当前键盘和连接方式对应的一行。
-; #Include modules\escLight.ahk
+; #Include modules\alua_light.ahk
 #Include modules\crush80Light_wired.ahk
 ; #Include modules\crush80Light_2.4G.ahk
 #Include modules\imeMonitor.ahk
